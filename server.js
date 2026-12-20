@@ -65,15 +65,17 @@ function startGame(R) {
     picks: {}, pool: [], taken: [], hands: [], cid: 0, dealId: 0, dl: 0, autoN: [] };
   deal(R);
 }
+const dealMs = N => 2790 + 95 * N;
 function deal(R) {
-  const G = R.G, d = [];
-  for (let f = 0; f < G.n; f++) for (let k = 0; k < 4; k++) d.push(f);
-  shuffle(d);
-  G.pool = d; G.taken = d.map(() => -1); G.hands = Array.from({ length: G.n }, () => []);
-  G.cid = Date.now(); G.dealId = G.cid; G.round++; G.phase = "choose"; G.winner = -1; G.pass = null; G.picks = {};
-  G.msg = "Chits are on the table. Pick any 4!"; G.dl = G.friends ? Date.now() + FALL + 20000 : 0;
+  const G = R.G; let hands;
+  do {
+    const d = []; for (let f = 0; f < G.n; f++) for (let k = 0; k < 4; k++) d.push(f);
+    shuffle(d); hands = Array.from({ length: G.n }, (_, i) => d.slice(i * 4, i * 4 + 4));
+  } while (hands.some(four));
+  G.hands = hands; G.pool = []; G.taken = []; G.cid = Date.now(); G.dealId = G.cid; G.round++;
+  G.phase = "pick"; G.winner = -1; G.pass = null; G.picks = {};
+  G.msg = "Pick a chit and pass it left."; G.dl = G.friends ? Date.now() + dealMs(4 * G.n) + 20000 : 0;
   clearTimeout(G.claimT); pushAll(R); arm(R);
-  for (let s = 0; s < G.n; s++) if (isBot(R, s)) botTakes(R, s);
 }
 function botTakes(R, s) {
   const G = R.G, cid = G.cid, k = 4 - cnt(G, s), f = G.diff === "hard" ? .45 : G.diff === "easy" ? 1.5 : 1;
