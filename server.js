@@ -10,6 +10,13 @@ const BN = ["Arjun", "Rohan", "Kabir", "Vikram", "Aman", "Dev", "Neil", "Sam", "
 const GN = ["Asha", "Meera", "Priya", "Diya", "Isha", "Anya", "Riya", "Tara", "Nisha", "Zoya"];
 const HOOD = ["#2f6bff", "#ff4fa3", "#2fbf4f", "#ff9a1f", "#9b3fff", "#19c6d6", "#ee3a3a", "#7ccf2a", "#ffd21f", "#8a6a50"];
 const rooms = new Map();
+const rI = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d;
+function cleanAv(a, g) {
+  a = a && typeof a === "object" ? a : {};
+  return { g: (a.g || g) === "f" ? "f" : "m", hair: rI(a.hair, 0, 4, 0), hc: rI(a.hc, 0, 5, 0), skin: rI(a.skin, 0, 4, 1), eyes: rI(a.eyes, 0, 4, 0),
+    nose: rI(a.nose, 0, 2, 1), lips: rI(a.lips, 0, 3, 0), out: rI(a.out, 0, 5, 0), acc: rI(a.acc, -1, 5, -1) };
+}
+const randAv = i => ({ g: Math.random() < .5 ? "m" : "f", hair: rnd(5), hc: rnd(6), skin: rnd(5), eyes: rnd(5), nose: rnd(3), lips: rnd(4), out: i % 6, acc: Math.random() < .3 ? rnd(6) : -1 });
 
 const clean = x => String(x || "").replace(/[<>"&'`]/g, "").trim().slice(0, 12);
 const rnd = n => Math.floor(Math.random() * n);
@@ -27,7 +34,7 @@ function view(R, k) {
   const mp = {};
   if (ch) G.taken.forEach((t, i) => { if (t === k) mp[i] = G.pool[i]; });
   return {
-    n: G.n, friends: G.friends, code: G.code, humans: G.humans, gen: G.gen, nm: G.nm, hc: G.hc,
+    n: G.n, friends: G.friends, code: G.code, humans: G.humans, gen: G.gen, av: G.av, nm: G.nm, hc: G.hc,
     scores: G.scores, round: G.round, phase: G.phase, msg: G.msg, winner: G.winner, target: G.target,
     diff: G.diff, cid: G.cid, dealId: G.dealId, taken: G.taken, me: k,
     dlIn: G.dl ? Math.max(0, G.dl - Date.now()) : 0,
@@ -45,15 +52,15 @@ function chatAll(R, seat, x) { R.players.forEach(p => send(p.ws, { t: "chat", se
 function clearTimers(R) { if (R.G) { clearTimeout(R.G.tmo); clearTimeout(R.G.claimT); } }
 function startGame(R) {
   clearTimers(R);
-  const n = R.size, gen = [], nm = [], hc = [], c = { m: 0, f: 0 };
+  const n = R.size, gen = [], nm = [], hc = [], avs = [], c = { m: 0, f: 0 };
   for (let i = 0; i < n; i++) {
-    const p = R.players[i], g = p ? (p.gender === "f" ? "f" : "m") : (Math.random() < .5 ? "m" : "f");
+    const p = R.players[i], av = p ? p.av : randAv(i), g = av.g; avs.push(av);
     const dn = (g === "f" ? GN : BN)[c[g]++ % 10];
     gen.push(g); nm.push(p && p.name ? p.name : dn);
     hc.push(p && /^#[0-9a-f]{6}$/i.test(p.hood || "") ? p.hood : HOOD[i]);
   }
   R.players.forEach((p, i) => { p.seat = i; });
-  R.G = { n, humans: R.players.length, friends: R.friends, code: R.code, gen: gen.join(""), nm, hc,
+  R.G = { n, humans: R.players.length, friends: R.friends, code: R.code, gen: gen.join(""), av: avs, nm, hc,
     scores: Array(n).fill(0), round: 0, phase: "pick", msg: "", winner: -1, pass: null, target: R.target, diff: R.diff,
     picks: {}, pool: [], taken: [], hands: [], cid: 0, dealId: 0, dl: 0, autoN: [] };
   deal(R);
@@ -161,7 +168,8 @@ function autoPass(R) {
 
 // ---------- connections ----------
 function mkPlayer(ws, m) {
-  return { ws, name: clean(m.name), gender: m.gender === "f" ? "f" : "m", hood: String(m.hood || ""), tok: token(), seat: -1 };
+  const av = cleanAv(m.av, m.gender);
+  return { ws, name: clean(m.name), gender: av.g, av, hood: String(m.hood || ""), tok: token(), seat: -1 };
 }
 function handle(ws, m) {
   const R = ws.R, p = ws.p, G = R && R.G;
