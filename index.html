@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#2a1450">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chits Club">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="claude:search" content="Fruit Chits Club is a cartoon card-table game where players pass chits around a purple table and race to hold four of the same fruit. Play a practice game against bots or open a friends room for 4, 6, 8 or 10 seats. Looks like a bright 3D party game with round avatars and a score list. Similar to Pass the Pigs, Spoons or Happy Families.">
@@ -187,7 +188,7 @@ function render(){if(!S||screen!=="game")app.className="";homeShow(screen==="men
   if(screen==="splash"){
     app.className="sp";app.innerHTML='<div class="spl"><div class="spf">🥭🍎🍌🍊🍇</div><h1 class="spt">Fruit<br>Chits<small>Club</small></h1></div>';
   }else if(screen==="loading"){
-    app.className="sp";app.innerHTML='<div class="spl"><h1 class="spt sm">Fruit Chits Club</h1><div class="bar"><i></i></div><p class="ld">Loading\u2026</p><p class="tip">Tip: only the passer and the receiver can see a passed chit.</p></div>';
+    app.className="sp";app.innerHTML='<div class="spl"><h1 class="spt sm">Fruit Chits Club</h1><div class="bar"><i></i></div><p class="ld">Loading\u2026</p><p class="tip">Tap anywhere to go full screen.</p></div>';
   }else if(screen==="menu"){
     app.innerHTML=logo()+'<div class="card">'+genBtns()+'<button class="play" data-go="mode">\u25B6 Play</button><div class="row"><button class="alt" data-go="avatar">Avatar</button><button class="alt" data-go="rules">How to play</button></div>'+(DEF?'<button class="alt" data-go="install">Install app</button>':'')+'</div>';
   }else if(screen==="mode"){
@@ -534,6 +535,13 @@ setInterval(function(){var tb=document.getElementById("tb");if(!tb||!S||!S.dl)re
 if(/^#r\d{3,5}$/.test(location.hash||"")){pend=location.hash.slice(2);mode="friends"}
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEF=e;if(screen==="menu")render()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+function goFS(){
+ var d=document.documentElement;
+ if(document.fullscreenElement||document.webkitFullscreenElement)return;
+ if(window.matchMedia&&(matchMedia("(display-mode: fullscreen)").matches||matchMedia("(display-mode: standalone)").matches))return;
+ var f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)return;
+ try{var p=f.call(d,{navigationUI:"hide"});if(p&&p.catch)p.catch(function(){})}catch(e){}}
+document.addEventListener("pointerdown",goFS);
 function boot(){
  screen="splash";render();
  setTimeout(function(){
