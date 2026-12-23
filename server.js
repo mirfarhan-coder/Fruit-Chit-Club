@@ -20,6 +20,7 @@ const randAv = i => ({ g: Math.random() < .5 ? "m" : "f", hair: rnd(5), hc: rnd(
 
 const clean = x => String(x || "").replace(/[<>"&'`]/g, "").trim().slice(0, 12);
 const rnd = n => Math.floor(Math.random() * n);
+const fourFruit = h => { const c = {}; h.forEach(f => { c[f] = (c[f] || 0) + 1; }); return +Object.keys(c).find(k => c[k] >= 4); };
 const four = h => h.length > 0 && h.every(x => x === h[0]);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const token = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -36,10 +37,10 @@ function view(R, k) {
   return {
     n: G.n, friends: G.friends, code: G.code, humans: G.humans, gen: G.gen, av: G.av, nm: G.nm, hc: G.hc,
     scores: G.scores, round: G.round, phase: G.phase, msg: G.msg, winner: G.winner, target: G.target,
-    diff: G.diff, cid: G.cid, dealId: G.dealId, taken: G.taken, me: k,
+    diff: G.diff, cid: G.cid, dealId: G.dealId, taken: G.taken, me: k, turn: G.seq ? G.turn : null, cnt: G.hands.map(h => h.length),
     dlIn: G.dl ? Math.max(0, G.dl - Date.now()) : 0,
     mine: ch ? Object.values(mp) : (G.hands[k] || []), mp,
-    pass: G.pass ? { r: G.pass.r, gave: G.pass.o[k], got: G.pass.o[(k - 1 + G.n) % G.n] } : null,
+    pass: G.pass ? (G.pass.from != null ? { r: G.pass.r, from: G.pass.from, to: G.pass.to, f: (k === G.pass.from || k === G.pass.to) ? G.pass.f : null } : { r: G.pass.r, gave: G.pass.o[k], got: G.pass.o[(k - 1 + G.n) % G.n] }) : null,
   };
 }
 function pushAll(R) { R.players.forEach(p => { if (p.ws) send(p.ws, { t: "st", s: view(R, p.seat) }); }); }
@@ -72,10 +73,10 @@ function deal(R) {
     const d = []; for (let f = 0; f < G.n; f++) for (let k = 0; k < 4; k++) d.push(f);
     shuffle(d); hands = Array.from({ length: G.n }, (_, i) => d.slice(i * 4, i * 4 + 4));
   } while (hands.some(four));
-  G.hands = hands; G.pool = []; G.taken = []; G.cid = Date.now(); G.dealId = G.cid; G.round++;
+  G.hands = hands; G.pool = []; G.taken = []; G.cid = Date.now(); G.dealId = G.cid; G.round++; G.seq = G.friends; G.turn = (G.round - 1) % G.n; G.turnId = 0;
   G.phase = "pick"; G.winner = -1; G.pass = null; G.picks = {};
   G.msg = "Pick a chit and pass it left."; G.dl = G.friends ? Date.now() + dealMs(4 * G.n) + 20000 : 0;
-  clearTimeout(G.claimT); pushAll(R); arm(R);
+  clearTimeout(G.claimT); pushAll(R); arm(R); startTurn(R, dealMs(4 * G.n));
 }
 function botTakes(R, s) {
   const G = R.G, cid = G.cid, k = 4 - cnt(G, s), f = G.diff === "hard" ? .45 : G.diff === "easy" ? 1.5 : 1;
@@ -103,8 +104,30 @@ function botGive(G, h) {
   const o = []; h.forEach((f, i) => { if (f !== best) o.push(i); });
   return o[rnd(o.length)];
 }
+function startTurn(R, delay) {
+  const G = R.G; G.turnId = (G.turnId || 0) + 1; const id = G.turnId;
+  if (G.seq && G.phase === "pick" && isBot(R, G.turn))
+    setTimeout(() => { if (R.G === G && G.phase === "pick" && G.turnId === id) seqPass(R, G.turn, botGive(G, G.hands[G.turn])); }, delay + 900 + rnd(800));
+}
+function declare(R, w, auto) {
+  const G = R.G; G.winner = w; G.dl = 0;
+  if (w < G.humans && R.players[w].ws) { G.phase = "claim"; G.msg = "<b>" + G.nm[w] + "</b> has four! Tap I won!" + auto; clearTimeout(G.claimT); G.claimT = setTimeout(() => claim(R, w), 8000); pushAll(R); arm(R); }
+  else win(R, w);
+}
+function seqPass(R, seat, i) {
+  const G = R.G;
+  if (!G || G.phase !== "pick" || G.turn !== seat || !Number.isInteger(i) || i < 0 || i >= G.hands[seat].length) return;
+  const f = G.hands[seat].splice(i, 1)[0], to = (seat + 1) % G.n;
+  G.hands[to].push(f); G.pass = { r: G.round + "." + Date.now(), from: seat, to, f }; G.turn = to;
+  const auto = G.autoN.length ? " Auto-passed for " + G.autoN.join(", ") + "." : ""; G.autoN = [];
+  let w = -1; for (let q = 0; q < G.n; q++) { const c = {}; G.hands[q].forEach(x => { c[x] = (c[x] || 0) + 1; }); if (Object.values(c).some(n => n >= 4)) { w = q; break; } }
+  if (w >= 0) return declare(R, w, auto);
+  G.msg = G.nm[seat] + " passed a chit to " + G.nm[to] + ". Now " + G.nm[to] + " passes." + auto;
+  G.dl = Date.now() + 1700 + 20000; pushAll(R); arm(R); startTurn(R, 1700);
+}
 function pick(R, seat, i) {
   const G = R.G;
+  if (G && G.seq) return seqPass(R, seat, i);
   if (!G || G.phase !== "pick" || seat >= G.humans || G.picks[seat] != null || !Number.isInteger(i) || i < 0 || i > 3) return;
   G.picks[seat] = i; tryResolve(R);
 }
@@ -140,7 +163,7 @@ function resolve(R) {
 }
 function win(R, w) {
   const G = R.G; G.phase = "won"; G.dl = 0; G.scores[w] += 10;
-  G.msg = "<b>" + G.nm[w] + "</b> won with four " + FR[G.hands[w][0]] + "!";
+  G.msg = "<b>" + G.nm[w] + "</b> won with four " + FR[fourFruit(G.hands[w])] + "!";
   if (G.scores[w] >= G.target) { G.phase = "over"; G.msg = "\uD83C\uDFC6 <b>" + G.nm[w] + "</b> reached " + G.target + " points and won the game!"; }
   pushAll(R); arm(R);
 }
@@ -163,6 +186,7 @@ function autoChoose(R) {
 }
 function autoPass(R) {
   const G = R.G; if (G.phase !== "pick") return;
+  if (G.seq) { if (G.turn < G.humans && R.players[G.turn].ws) { G.autoN = [G.nm[G.turn]]; seqPass(R, G.turn, botGive(G, G.hands[G.turn])); } return; }
   const names = [];
   for (let s = 0; s < G.humans; s++) if (R.players[s].ws && G.picks[s] == null) { names.push(G.nm[s]); G.picks[s] = botGive(G, G.hands[s]); }
   G.autoN = names; resolve(R);
@@ -242,7 +266,7 @@ function drop(ws, explicit) {
     return;
   }
   if (G.phase === "choose") botTakes(R, p.seat);
-  else if (G.phase === "pick") tryResolve(R);
+  else if (G.phase === "pick") { if (G.seq) startTurn(R, 0); else tryResolve(R); }
   else if (G.phase === "claim" && G.winner === p.seat) claim(R, p.seat);
 }
 

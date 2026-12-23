@@ -85,7 +85,7 @@ input{font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;text
 .rb{right:10px;bottom:8px;display:flex;flex-direction:column;gap:8px}.rb button{width:66px;padding:8px 0;font-size:13px}.red{background:#e5484d;color:#fff;box-shadow:0 4px 0 #9d2327}
 .bc{left:50%;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px}
 .bub{background:#fff;color:#2a1450;border-radius:14px;padding:4px 14px;font-size:15px}.bub b{color:#e08a00}
-.bc .mine{display:flex;gap:10px;padding:0}.bc .chit{width:56px;padding:8px 0;font-size:28px}.bc .mine.hid{visibility:hidden}.bc .chit:disabled{opacity:.65}
+.bc .mine{display:flex;gap:10px;padding:0}.bc .chit{width:68px;padding:10px 0;font-size:36px}.bc .mine.hid{visibility:hidden}.bc .chit:disabled{opacity:.65}
 .rules2{left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,80%);background:var(--panel);border-radius:16px;padding:14px;z-index:9}
 .stage .msg{top:40%;width:auto;max-width:44%;font-size:16px;pointer-events:none}.stage canvas{touch-action:none}
 .em{right:84px;bottom:8px;display:flex;gap:4px}.em button{padding:6px 7px;font-size:16px;box-shadow:0 3px 0 #b9a8d6}
@@ -113,6 +113,8 @@ input{font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;text
 @media (prefers-reduced-motion:reduce){.spf,.spt{animation:none}}
 button.play{background:var(--ok);color:#fff;font-size:22px;padding:16px;box-shadow:0 5px 0 #17803f}
 button.mc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 16px;background:#fff;box-shadow:0 4px 0 #b9a8d6}button.mc span{font-size:20px}button.mc small{font-size:13px;font-weight:600;opacity:.75}
+.tag.turn{outline:2px solid #3ddc84}
+.cf2{left:50%;top:40%;transform:translate(-50%,-50%);background:var(--panel);padding:12px 18px;border-radius:16px;text-align:center;z-index:8;display:flex;flex-direction:column;gap:6px;min-width:210px}.cf2 .big{font-size:44px;letter-spacing:0}.cf2 .row{display:flex;gap:8px}
 </style>
 </head>
 <body>
@@ -193,7 +195,7 @@ function render(){if(!S||screen!=="game")app.className="";homeShow(screen==="men
   }else if(screen==="prac"){
     app.innerHTML=logo()+'<div class="card"><b>Practice setup</b><b>Players at the table</b>'+sizeBtns()+optBtns(true)+'<button class="play" data-go="practice">Start game</button><button class="alt" data-go="mode">Back</button></div>';
   }else if(screen==="avatar"){drawAvatar()}else if(screen==="rules"){
-    var stp=[["Your hand","\uD83E\uDD6D\uD83C\uDF4E\uD83C\uDF4E\uD83C\uDF4C","Everyone holds four chits. Collect four of the same fruit."],["Pass left","\uD83C\uDF4C \u27A1\uFE0F \uD83D\uDC67","Tap the chit you do not need, then pass it to the player on your left. Everyone passes together."],["Receive","\u2B05\uFE0F \uD83C\uDF4E","You get one chit from the player on your right. Keep what helps, pass what does not. Only the passer and the receiver see the chit. Everyone else sees it face-down."],["Win","\uD83C\uDF4E\uD83C\uDF4E\uD83C\uDF4E\uD83C\uDF4E","Four of a kind? Tap I won! You score 10 points. First to reach the target score wins the game."]];
+    var stp=[["Your hand","\uD83E\uDD6D\uD83C\uDF4E\uD83C\uDF4E\uD83C\uDF4C","Everyone holds four chits. Collect four of the same fruit."],["Pass left","\uD83C\uDF4C \u27A1\uFE0F \uD83D\uDC67","Tap the chit you do not need, then tap Confirm to pass it to the player on your left. In practice everyone passes together. In multiplayer players pass one at a time around the table."],["Receive","\u2B05\uFE0F \uD83C\uDF4E","You get one chit from the player on your right. Keep what helps, pass what does not. Only the passer and the receiver see the chit. Everyone else sees it face-down."],["Win","\uD83C\uDF4E\uD83C\uDF4E\uD83C\uDF4E\uD83C\uDF4E","Four of a kind? Tap I won! You score 10 points. First to reach the target score wins the game."]];
     app.innerHTML=logo()+'<div class="card"><b>How to play</b>'+stp.map(function(t,i){return '<div class="step"><span class="n">'+(i+1)+'</span><div><b>'+t[0]+'</b><div class="big">'+t[1]+'</div><span class="note">'+t[2]+'</span></div></div>'}).join("")+'<button data-go="menu">Back</button></div>';
   }else if(screen==="friends"){
     app.innerHTML=logo()+'<div class="card"><b>Multiplayer setup</b><span class="note">Pick the table size and the points to win, then create a room. Share the link and room code with your friends. Empty seats are filled by bots.</span><b>Players at the table</b>'+sizeBtns()+optBtns(false)+'<button class="play" data-go="create">Create room</button><b>Have a room code?</b><input id="jc" inputmode="numeric" maxlength="5" placeholder="Room code" value="'+pend+'"><button class="alt" data-go="join">Join room</button>'+(lastRoom?'<button class="alt" data-go="rejoin">Rejoin room #'+lastRoom+'</button>':'')+'<button class="alt" data-go="mode">Back</button></div>';
@@ -242,15 +244,19 @@ function drawGame(){
   if(S.phase==="over")h+=resHtml(me);
   if(showRules)h+='<div class="hud rules2"><b>How to play</b><p class="note">Tap a chit to pass it to the player on your left. You get one from your right. First to hold four of the same fruit taps I won! and scores 10. First to reach the target score wins. Only the passer and receiver see a chit.</p><button data-go="rules2">Close</button></div>';
   if(me>=0){
-    var can=S.phase==="pick"&&!waiting&&!dealing;
+    var can=S.phase==="pick"&&!waiting&&!dealing&&(S.turn==null||S.turn===me);
     h+='<div class="hud bc">';
-    if(S.pass&&S.pass.gave!=null&&S.phase==="pick"&&!dealing)h+='<div class="note" style="color:#fff">You passed '+FR[S.pass.gave]+' to '+S.nm[(me+1)%n]+' and got '+FR[S.pass.got]+' from '+S.nm[(me-1+n)%n]+'</div>';
+    if(S.pass&&S.phase==="pick"&&!dealing){var pn=null;
+      if(S.pass.from!=null){if(S.pass.from===me)pn="You passed "+FR[S.pass.f]+" to "+S.nm[S.pass.to];else if(S.pass.to===me)pn=S.nm[S.pass.from]+" passed you "+FR[S.pass.f];else pn=S.nm[S.pass.from]+" passed a chit to "+S.nm[S.pass.to]}
+      else if(S.pass.gave!=null)pn="You passed "+FR[S.pass.gave]+" to "+S.nm[(me+1)%n]+" and got "+FR[S.pass.got]+" from "+S.nm[(me-1+n)%n];
+      if(pn)h+='<div class="note" style="color:#fff">'+pn+'</div>'}
     if(S.phase==="choose")h+='<div class="bub">'+(dealing?"Chits are falling\u2026":"Tap 4 chits on the table \u2022 "+cnt(me)+"/4")+'</div>';
-    if(S.phase==="pick")h+='<div class="bub">'+(waiting?"Passing\u2026":"Tap a chit \u2022 Pass to <b>"+S.nm[(me+1)%n]+"</b>")+'</div>';
+    if(S.phase==="pick")h+='<div class="bub">'+(waiting?"Passing\u2026":(S.turn!=null&&S.turn!==me)?"Waiting for <b>"+S.nm[S.turn]+"</b> to pass\u2026":(S.turn!=null?"Your turn \u2022 ":"")+"Tap a chit \u2022 Pass to <b>"+S.nm[(me+1)%n]+"</b>")+'</div>';
+    if(sel!=null&&S.phase==="pick"&&!waiting&&!dealing&&myHand(me)[sel]!=null)h+='<div class="hud cf2"><b>Pass this chit to '+S.nm[(me+1)%n]+'?</b><div class="big">'+FR[myHand(me)[sel]]+'</div><div class="row"><button class="ok" data-go="cfy">Confirm</button><button class="alt" data-go="cfn">Choose another</button></div></div>';
     if(S.phase==="over")h+='<button class="ok" data-go="next">Play again</button>';
     else if(S.phase==="won")h+='<button data-go="next">Next round</button>';
     else if(S.phase==="claim"&&S.winner===me)h+='<button class="ok" data-go="won">I won!</button>';
-    h+='<div class="mine'+(dealing?" hid":"")+'">'+myHand(me).map(function(f,k){return '<button class="chit" data-chit="'+k+'"'+(can?"":" disabled")+' aria-label="Pass chit '+(k+1)+'">'+FR[f]+'</button>'}).join("")+'</div></div>';
+    h+='<div class="mine'+(dealing?" hid":"")+'">'+myHand(me).map(function(f,k){return '<button class="chit'+(sel===k?" sel":"")+'" data-chit="'+k+'"'+(can?"":" disabled")+' aria-label="Pass chit '+(k+1)+'">'+FR[f]+'</button>'}).join("")+'</div></div>';
   }
   if(S.phase==="over"&&statK!==S.round+code){statK=S.round+code;recStats(me)}
   if(startDeal&&G3)G3.fc=[];
@@ -264,7 +270,7 @@ var G3=null,tw=[],texC={};
 function M(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}))}
 function mk(geo,mat,x,y,z,par){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);par.add(m);return m}
 function faceMat(f){if(!texC[f]){var c=document.createElement("canvas");c.width=c.height=96;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,96,96);x.font="62px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(FR[f],48,54);texC[f]=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c)})}return texC[f]}
-function cardMesh(f){var b=M(0x3a5bd9,{emissive:0x142a99,roughness:.4}),fm=f==null?b:faceMat(f),m=new THREE.Mesh(new THREE.BoxGeometry(.26,.38,.02),[b,b,b,b,fm,fm]);m.castShadow=!SET.low;return m}
+function cardMesh(f){var b=M(0x3a5bd9,{emissive:0x142a99,roughness:.4}),fm=f==null?b:faceMat(f),m=new THREE.Mesh(new THREE.BoxGeometry(.3,.44,.02),[b,b,b,b,fm,fm]);m.castShadow=!SET.low;return m}
 function tween(dur,delay,fn,done){tw.push({t0:performance.now()+delay,d:dur,fn:fn,done:done})}
 function hp(i){return G3.seats[i].fan.getWorldPosition(new THREE.Vector3())}
 function ctex(w,h,fn,rx,ry){var c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rx)t.repeat.set(rx,ry);t.anisotropy=4;return t}
@@ -305,7 +311,7 @@ function person(i,av,pv){
  var E=new THREE.Group();E.position.y=.05;H.add(E);
  [-1,1].forEach(function(s){mk(new THREE.SphereGeometry(.06,12,10),M("#fff",{roughness:.2}),s*.11,0,.26,E);mk(new THREE.SphereGeometry(.042,10,8),M(EYEC[av.eyes],{roughness:.2}),s*.11,0,.292,E);mk(new THREE.SphereGeometry(.022,8,6),M("#0a0a0a"),s*.11,0,.31,E);mk(new THREE.SphereGeometry(.012,6,6),M("#fff"),s*.11+.012,.015,.318,E)});
  hairFor(H,av,hm);accFor(H,av);
- var cs=[],fan=new THREE.Group();
+ var cs=[],subs=[],fan=new THREE.Group();
  if(!pv){
   [-1,1].forEach(function(s){var a=mk(new THREE.CylinderGeometry(.1,.09,.62,12),hood,s*.4,1.0,.28,P);a.rotation.x=1.15;a.rotation.z=-s*.2;
    var cuff=mk(new THREE.CylinderGeometry(.1,.1,.06,12),hood,s*.28,.93,.56,P);cuff.rotation.x=1.15;cuff.rotation.z=-s*.2;
@@ -313,9 +319,9 @@ function person(i,av,pv){
    var th=mk(new THREE.CylinderGeometry(.022,.02,.11,8),hd,s*.17,.98,.73,P);th.rotation.z=s*.9;th.rotation.x=.3;
    [0,1,2].forEach(function(k){mk(new THREE.CylinderGeometry(.018,.017,.09,8),hd,s*(.1+k*.05),1.1-k*.02,.62,P)})});
   fan.position.set(0,.95,.68);P.add(fan);
-  for(var k=0;k<4;k++){var sub=new THREE.Group();sub.rotation.z=-(-27+k*18)*Math.PI/180;fan.add(sub);var c=cardMesh(null);c.position.y=.17;sub.add(c);cs.push(c)}}
+  for(var k=0;k<5;k++){var sub=new THREE.Group();sub.rotation.z=-(k-2)*18*Math.PI/180;fan.add(sub);var c=cardMesh(null);c.position.y=.2;sub.add(c);cs.push(c);subs.push(sub)}}
  shad(P);
- return {g:P,fan:fan,cards:cs,head:H,eyes:E,tor:tor}}
+ return {g:P,fan:fan,cards:cs,subs:subs,head:H,eyes:E,tor:tor}}
 var HM=null;
 function homeSize(){if(!HM)return;var w=window.innerWidth,h=window.innerHeight;HM.r.setSize(w,h,false);HM.cam.aspect=w/h;HM.cam.updateProjectionMatrix()}
 function homeInit(){
@@ -423,10 +429,12 @@ function mount3D(){
  var gk=S.n+S.gen+S.nm.join();if(G3.gk!==gk){build3(S.n);G3.gk=gk}
  resize3();var me=mySeat();
  if(S.phase==="choose"){if(G3.cid!==S.cid)buildSlots(false);syncSlots()}else if(G3.slots&&G3.slots.length)clearSlots();
- G3.msg.style.display=S.phase==="choose"?"none":"";G3.msg.innerHTML=waiting&&S.phase==="pick"?"You are passing a chit\u2026":S.msg;G3.arr.visible=S.phase==="pick"&&!dealing;
+ G3.msg.style.display=S.phase==="choose"?"none":"";G3.msg.innerHTML=waiting&&S.phase==="pick"?"You are passing a chit\u2026":S.msg;G3.arr.visible=S.phase==="pick"&&!dealing;G3.arr.children.forEach(function(a,k){a.visible=S.turn==null||k===S.turn});
  G3.seats.forEach(function(p,i){
-  p.d.innerHTML='<div class="tag'+(i===me?" me":"")+'">'+(S.scores[i]>0&&S.scores[i]===Math.max.apply(null,S.scores)?"👑 ":"")+'<b>'+(i===me?"You":S.nm[i])+'</b> <i>'+S.scores[i]+'</i></div>';
-  p.cards.forEach(function(c,k){var up=i===me&&sel===k;c.position.set(0,.17+(up?.2:0),up?.12:0);c.visible=(S.phase==="choose"||dealing)?k<(G3.fc[i]||0):true})});
+  p.d.innerHTML='<div class="tag'+(i===me?" me":"")+(i===S.turn?" turn":"")+'">'+(S.scores[i]>0&&S.scores[i]===Math.max.apply(null,S.scores)?"👑 ":"")+'<b>'+(i===me?"You":S.nm[i])+'</b> <i>'+S.scores[i]+'</i></div>';
+  var m=dealing?(G3.fc[i]||0):(S.cnt?S.cnt[i]:4);
+   p.subs.forEach(function(sub,k){sub.visible=k<m;sub.rotation.z=-(k-(m-1)/2)*18*Math.PI/180});
+   p.cards.forEach(function(c,k){var up=i===me&&sel===k;c.position.set(0,.2+(up?.22:0),up?.12:0);c.visible=true})});
  var wk=S.round+"w"+S.winner;
  if(S.phase!=="pick"&&S.winner>=0&&G3.hop!==wk){G3.hop=wk;var q=G3.seats[S.winner];snd("win");if(S.winner===mySeat()||S.phase==="over")confetti();tween(1000,0,function(k){q.g.position.y=Math.abs(Math.sin(k*Math.PI*3))*.35*(1-k)},function(){q.g.position.y=0})}
 }
@@ -460,17 +468,18 @@ function dealAnim(){
  if(!G3||rm){dealing=false;if(G3)render();return}
  var n=S.n,N=4*n,st=[],i,k;
  G3.fc=[];for(i=0;i<n;i++)G3.fc.push(0);
- G3.seats.forEach(function(p){p.cards.forEach(function(c){c.visible=false})});
+ G3.seats.forEach(function(p){p.subs.forEach(function(sb){sb.visible=false})});
  for(i=0;i<N;i++){var c=cardMesh(null);c.scale.setScalar(1.5);c.rotation.x=-Math.PI/2;c.position.set(0,.9+i*.03,0);G3.sc.add(c);st.push(c)}
  G3.msg.textContent="Shuffling the chits\u2026";snd("shuf");
  var r1=shuf(st,300),r2=shuf(r1.order,r1.end+200),ds=r2.end+400;
  setTimeout(function(){G3.msg.textContent="Dealing 4 chits to each player\u2026"},ds);
  for(k=0;k<N;k++)(function(k){var c=r2.order[N-1-k],A=new THREE.Vector3(0,.9+(N-1-k)*.03,0),sd=G3.seats[k%n];
-  flight(c,A,hp(k%n),450,ds+k*55,.9,function(){G3.sc.remove(c);if(k%2===0)snd("tick");G3.fc[k%n]++;sd.cards.forEach(function(cc,j){cc.visible=j<G3.fc[k%n]})});c.visible=true})(k);
+  flight(c,A,hp(k%n),450,ds+k*55,.9,function(){G3.sc.remove(c);if(k%2===0)snd("tick");G3.fc[k%n]++;var m2=G3.fc[k%n];sd.subs.forEach(function(sb,j){sb.visible=j<m2;sb.rotation.z=-(j-(m2-1)/2)*18*Math.PI/180})});c.visible=true})(k);
  setTimeout(function(){dealing=false;render()},ds+N*55+650);
 }
 function fly(){
  if(!G3)return;snd("pass");var n=S.n,me=mySeat();
+ if(S.pass.from!=null){var a1=S.pass.from,b1=S.pass.to,c1=cardMesh(S.pass.f!=null?S.pass.f:null),q1=G3.seats[b1];G3.sc.add(c1);flight(c1,hp(a1),hp(b1),1500,0,1.5,function(){G3.sc.remove(c1);tween(300,0,function(k){q1.g.scale.setScalar(q1.sc*(1+.12*Math.sin(k*Math.PI)))})});return}
  for(var i=0;i<n;i++)(function(i){var sh=i===me||(i+1)%n===me,c=cardMesh(sh?(i===me?S.pass.gave:S.pass.got):null),q=G3.seats[(i+1)%n];G3.sc.add(c);
   flight(c,hp(i),hp((i+1)%n),1500,0,1.5,function(){G3.sc.remove(c);tween(300,0,function(k){q.g.scale.setScalar(q.sc*(1+.12*Math.sin(k*Math.PI)))})})})(i);
 }
@@ -490,7 +499,7 @@ app.addEventListener("click",function(e){
   if(b.dataset.emo){sendEmo(b.dataset.emo);return}
   if(b.dataset.gen){myGen=b.dataset.gen;render();return}
   if(b.dataset.size){size=+b.dataset.size;render();return}
-  if(b.dataset.chit!=null){if(S&&S.phase==="pick"&&!waiting&&!dealing){sel=+b.dataset.chit;doPass()}return}
+  if(b.dataset.chit!=null){if(S&&S.phase==="pick"&&!waiting&&!dealing&&(S.turn==null||S.turn===mySeat())){sel=+b.dataset.chit;render()}return}
   var g=b.dataset.go;
   var o={size:size,target:myTarget,diff:myDiff,name:myName,gender:AV.g,hood:SET.hood,av:AV};
   if(g==="practice"){tryLand();CH=[];if(!SET.seen){showRules=true;SET.seen=1;sv()}o.t="create";o.mode="practice";tx(o)}
@@ -508,7 +517,9 @@ app.addEventListener("click",function(e){
   else if(g==="avsave"){SET.av=Object.assign({},AV);myName=clean(myName)||"Player";SET.name=myName;SET.setup=1;sv();if(HM)homeBuild();toast("Avatar saved");screen=pend?"friends":"menu";render()}
   else if(g==="avrand"){randAvC();render()}
   else if(g==="avclose"){screen="menu";render()}
-  else if(g==="mode"){screen="mode";render()}
+  else if(g==="cfy"){doPass()}
+  else if(g==="cfn"){sel=null;render()}
+  else if(g==="mode"){screen="mode"; render()}
   else if(g==="home"){screen="menu";render()}
   else if(g==="pracsetup"){mode="practice";screen="prac";render()}
   else if(g==="invite")invite();
